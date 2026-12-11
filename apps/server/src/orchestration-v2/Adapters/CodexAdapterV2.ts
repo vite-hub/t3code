@@ -65,7 +65,6 @@ import {
   dynamicToolTitle,
 } from "@t3tools/shared/toolActivity";
 import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@t3tools/shared/model";
-import { appendGeneratedImageEmbeds } from "@t3tools/shared/generatedImageMarkdown";
 import { parseSemver } from "@t3tools/shared/semver";
 import { quoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
@@ -2524,6 +2523,11 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               });
             if (refused) return yield* refused;
             yield* client.notify("initialized", undefined);
+            // Codex has no config key for extra skill roots. Set them before the
+            // first thread starts so its skill list includes them.
+            if (input.skillRoots !== undefined && input.skillRoots.length > 0) {
+              yield* client.request("skills/extraRoots/set", { extraRoots: input.skillRoots });
+            }
             yield* Ref.set(initialized, true);
           }),
         );
@@ -7770,6 +7774,10 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             const state = imageTurns.get(nativeTurnId);
             const firstImageItemId = state?.saved.keys().next().value;
             if (state === undefined || firstImageItemId === undefined) return;
+            // Loaded on the first generated image: its Markdown parser is a large part of a bundle that embeds this adapter.
+            const { appendGeneratedImageEmbeds } = yield* Effect.promise(
+              () => import("@t3tools/shared/generatedImageMarkdown"),
+            );
             const finalAnswer = state.answer;
             const text = appendGeneratedImageEmbeds(finalAnswer?.text ?? "", state.saved.values());
             if (text === (finalAnswer?.text ?? "")) {
@@ -8707,7 +8715,9 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               codexInput,
               runtimePolicy: turnInput.runtimePolicy,
               modelSelection: turnInput.modelSelection,
-              hasT3Mcp: mcpSession !== undefined,
+              // Sessions the app issues always carry `orchestration`. An embedder's own MCP
+              // server (provider-runtime) has none of T3's tools, so its turns skip T3's context.
+              hasT3Mcp: mcpSession?.capabilities?.has("orchestration") === true,
               agentFeedback: turnInput.agentFeedback ?? "off",
               browserToolsAvailable: mcpSession?.browserToolsAvailable ?? true,
               deviceToolsAvailable: mcpSession?.capabilities?.has("device") ?? false,
