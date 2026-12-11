@@ -51,6 +51,7 @@ import {
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
+import * as RpcSchema from "effect/rpc/RpcSchema";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
 import {
   EnvironmentId,
@@ -1113,11 +1114,25 @@ const WsPeerLinksUnlinkRpc = Rpc.make(WS_METHODS.peerLinksUnlink, {
   error: Schema.Union([PeerLinkError, EnvironmentAuthorizationError]),
 });
 
+const WsPeerLinksSubscribeThreadError = Schema.Union([
+  PeerLinkThreadReadError,
+  EnvironmentAuthorizationError,
+]);
+
 /** A linked environment's thread, as its own thread subscription streams it. */
-const WsPeerLinksSubscribeThreadRpc = Rpc.make(WS_METHODS.peerLinksSubscribeThread, {
+// Spelled out so the published declaration stays within compiler limits (TS7056).
+const WsPeerLinksSubscribeThreadRpc: Rpc.Rpc<
+  typeof WS_METHODS.peerLinksSubscribeThread,
+  typeof PeerLinkSubscribeThreadInput,
+  RpcSchema.Stream<
+    typeof OrchestrationV2RpcSchemas.subscribeThread.output,
+    typeof WsPeerLinksSubscribeThreadError
+  >,
+  typeof Schema.Never
+> = Rpc.make(WS_METHODS.peerLinksSubscribeThread, {
   payload: PeerLinkSubscribeThreadInput,
   success: OrchestrationV2RpcSchemas.subscribeThread.output,
-  error: Schema.Union([PeerLinkThreadReadError, EnvironmentAuthorizationError]),
+  error: WsPeerLinksSubscribeThreadError,
   stream: true,
 });
 
@@ -2458,10 +2473,24 @@ export const WsOrchestrationV2SubscribeShellRpc = Rpc.make(
   },
 );
 
-const WsOrchestrationV2SubscribeThreadRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.subscribeThread, {
+const WsOrchestrationV2SubscribeThreadError = Schema.Union([
+  OrchestrationV2GetThreadProjectionError,
+  EnvironmentAuthorizationError,
+]);
+
+// Spelled out so the published declaration stays within compiler limits (TS7056).
+const WsOrchestrationV2SubscribeThreadRpc: Rpc.Rpc<
+  typeof ORCHESTRATION_V2_WS_METHODS.subscribeThread,
+  typeof OrchestrationV2RpcSchemas.subscribeThread.input,
+  RpcSchema.Stream<
+    typeof OrchestrationV2RpcSchemas.subscribeThread.output,
+    typeof WsOrchestrationV2SubscribeThreadError
+  >,
+  typeof Schema.Never
+> = Rpc.make(ORCHESTRATION_V2_WS_METHODS.subscribeThread, {
   payload: OrchestrationV2RpcSchemas.subscribeThread.input,
   success: OrchestrationV2RpcSchemas.subscribeThread.output,
-  error: Schema.Union([OrchestrationV2GetThreadProjectionError, EnvironmentAuthorizationError]),
+  error: WsOrchestrationV2SubscribeThreadError,
   stream: true,
 });
 
@@ -2695,279 +2724,557 @@ export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthori
   { error: EnvironmentAuthorizationError },
 ) {}
 
-export const WsRpcGroup = RpcGroup.make(
-  WsIssuesListRpc,
-  WsIssuesDetailRpc,
-  WsIssuesCommentsRpc,
-  WsIssuesTemplatesRpc,
-  WsIssuesCandidatesRpc,
-  WsIssuesLinkedThreadsRpc,
-  WsIssuesCreateRpc,
-  WsIssuesCommentRpc,
-  WsIssuesUpdateRpc,
-  WsIssuesSetStateRpc,
-  WsIssuesReactRpc,
-  WsIssueTrackersListRpc,
-  WsIssueTrackersConnectRpc,
-  WsIssueTrackersBindProjectRpc,
-  WsGuestShareCreateRpc,
-  WsServerProbeRpc,
-  WsServerGetConfigRpc,
-  WsServerRefreshProvidersRpc,
-  WsToolsListRpc,
-  WsToolsAgentMcpServersRpc,
-  WsServerUpdateProviderRpc,
-  WsProviderConsumeResetCreditRpc,
-  WsProviderAuthStartRpc,
-  WsProviderAuthCompleteRpc,
-  WsChatGptReconnectProfileRpc,
-  WsChatGptImportProfileRpc,
-  WsChatGptHandoffSubscribeRpc,
-  WsProviderAuthRespondRpc,
-  WsProviderAuthCancelRpc,
-  WsProviderAuthRemoveMethodRpc,
-  WsProviderAuthLogoutRpc,
-  WsProviderAuthSubscribeRpc,
-  WsProviderInstallStartRpc,
-  WsProviderInstallCancelRpc,
-  WsProviderInstallSubscribeRpc,
-  WsProviderInstallRemoveRpc,
-  WsServerUpdateServerRpc,
-  WsServerGetNpmReleaseRpc,
-  WsServerUpdateServerWithProgressRpc,
-  WsServerCommitDesktopUpdateRpc,
-  WsServerUpsertKeybindingRpc,
-  WsServerRemoveKeybindingRpc,
-  WsServerRunStorageCleanupRpc,
-  WsServerGetStorageCleanupReportRpc,
-  WsServerGetDatabaseStorageRpc,
-  WsServerGetSettingsRpc,
-  WsServerReclaimDatabaseSpaceRpc,
-  WsServerUpdateSettingsRpc,
-  WsPeerLinksListRpc,
-  WsPeerLinksNamesRpc,
-  WsThreadHandoffOptionsRpc,
-  WsThreadHandoffStartRpc,
-  WsThreadHandoffCancelRpc,
-  WsThreadHandoffAdoptRpc,
-  WsPeerLinksLinkRpc,
-  WsPeerLinksUnlinkRpc,
-  WsPeerLinksAnswerRequestRpc,
-  WsPeerLinksSubscribeThreadRpc,
-  WsPeerLinksThreadHistoryPageRpc,
-  WsPeerLinksThreadItemRpc,
-  WsPeerLinksPairClientRpc,
-  WsPeerLinksPairLinkRpc,
-  WsServerDiscoverSourceControlRpc,
-  WsServerCheckSecretSourceRpc,
-  WsServerSearchAcpRegistryRpc,
-  WsServerPrepareAcpRegistryAgentRpc,
-  WsServerUninstallAcpRegistryManagedBinaryRpc,
-  WsServerAcceptAcpRegistryUrlAuthRpc,
-  WsServerListAcpRegistrySessionsRpc,
-  WsServerImportAcpRegistrySessionRpc,
-  WsServerDeleteAcpRegistrySessionRpc,
-  WsServerListAcpRegistryProvidersRpc,
-  WsServerGetProviderRuntimeModeLimitsRpc,
-  WsServerSetAcpRegistryProviderRpc,
-  WsServerDisableAcpRegistryProviderRpc,
-  WsServerLogoutAcpRegistryRpc,
-  WsServerGetTraceDiagnosticsRpc,
-  WsServerGetProcessDiagnosticsRpc,
-  WsServerGetHostResourcesRpc,
-  WsServerGetProcessResourceHistoryRpc,
-  WsServerGetResourceTelemetryHistoryRpc,
-  WsServerRetryResourceTelemetryRpc,
-  WsServerCheckOtlpEndpointRpc,
-  WsServerListTextGeneratorModelsRpc,
-  WsServerPrepareTriageRpc,
-  WsServerGetUsageSummaryRpc,
-  WsServerRefreshUsageRatesRpc,
-  WsServerSignalProcessRpc,
-  WsWorkflowsSubscribeRpc,
-  WsWorkflowsCountsRpc,
-  WsWorkflowsGetRpc,
-  WsWorkflowsAboutRpc,
-  WsWorkflowsAnswerRpc,
-  WsWorkflowsResumeRpc,
-  WsWorkflowsCancelRpc,
-  WsWorkflowsGetDefinitionRpc,
-  WsWorkflowsSaveDefinitionRpc,
-  WsWorkflowsDeleteDefinitionRpc,
-  WsScheduledTasksSubscribeRpc,
-  WsScheduledTasksUpsertRpc,
-  WsScheduledTasksSetEnabledRpc,
-  WsScheduledTasksDeleteRpc,
-  WsScheduledTasksRunNowRpc,
-  WsScheduledTasksRotateWebhookTokenRpc,
-  WsSecretsAnswerRequestRpc,
-  WsAgentFeedbackAnswerRequestRpc,
-  WsScheduledTasksListWebhookDeliveriesRpc,
-  WsScheduledTasksGetWebhookDeliveryRpc,
-  WsServerReportClientActivityRpc,
-  WsCloudGetRelayClientStatusRpc,
-  WsCloudInstallRelayClientRpc,
-  WsPullRequestsListRpc,
-  WsPullRequestsListStatsRpc,
-  WsPullRequestsFilterOptionsRpc,
-  WsPullRequestsSummaryRpc,
-  WsPullRequestsRoutingRpc,
-  WsPullRequestsRoutingIdentityRpc,
-  WsPullRequestsStackRpc,
-  WsPullRequestsLinkedThreadsRpc,
-  WsPullRequestsDetailRpc,
-  WsPullRequestsPreviewRpc,
-  WsPullRequestsChecksRpc,
-  WsPullRequestsActivityRpc,
-  WsPullRequestsReviewGuideRpc,
-  WsPullRequestsGenerateReviewGuideRpc,
-  WsPullRequestsThreadCommentsRpc,
-  WsPullRequestsDiffFileContentsRpc,
-  WsPullRequestsFilesViewedRpc,
-  WsPullRequestsChangeBreakdownRpc,
-  WsPullRequestsSetFilesViewedRpc,
-  WsPullRequestsRunActionRpc,
-  WsPullRequestsUpdateRpc,
-  WsPullRequestsCommentRpc,
-  WsPullRequestsUpdateCommentRpc,
-  WsPullRequestsSubmitReviewRpc,
-  WsPullRequestsReplyToThreadRpc,
-  WsPullRequestsSetThreadResolutionRpc,
-  WsPullRequestsSetReactionRpc,
-  WsPullRequestsInvalidateRpc,
-  WsPullRequestsReportStateRpc,
-  WsPullRequestsSubscribeRefreshesRpc,
-  WsPullRequestsSubscribeLinkedThreadRefreshesRpc,
-  WsPullRequestsReviewerCandidatesRpc,
-  WsPullRequestsRequestReviewersRpc,
-  WsPullRequestsLabelCandidatesRpc,
-  WsPullRequestsSetLabelsRpc,
-  WsSourceControlLookupRepositoryRpc,
-  WsSourceControlCloneRepositoryRpc,
-  WsSourceControlPublishRepositoryRpc,
-  WsSourceControlSignInStartRpc,
-  WsSourceControlSignInWaitRpc,
-  WsSourceControlSignInCancelRpc,
-  WsSourceControlAppAccessRpc,
-  WsSourceControlStarredRpc,
-  WsSourceControlStarRpc,
-  WsProjectCloneStartRpc,
-  WsProjectCloneCancelRpc,
-  WsProjectCloneRetryRpc,
-  WsSubscribeProjectClonesRpc,
-  WsProjectsListEntriesRpc,
-  WsProjectsListIgnoredFilesRpc,
-  WsProjectsReadFileRpc,
-  WsProjectsSearchContentsRpc,
-  WsProjectsSearchEntriesRpc,
-  WsProjectsEnsureScratchRpc,
-  WsProjectsCreateNewRpc,
-  WsProjectsCreateFromThreadRpc,
-  WsThreadsMoveWorkspaceRpc,
-  WsProjectsWriteFileRpc,
-  WsProjectsMutateRpc,
-  WsShellOpenInEditorRpc,
-  WsFilesystemBrowseRpc,
-  WsWorkspaceListFoldersRpc,
-  WsWorkspaceScanFoldersRpc,
-  WsWorkspaceTaskFolderRpc,
-  WsWorkspaceAddTaskFolderRepositoryRpc,
-  WsWorkspaceLayoutCommandsRpc,
-  WsWorkspaceApproveLayoutCommandsRpc,
-  WsFilesystemGetMetadataRpc,
-  WsAgentSessionsScanRpc,
-  WsAgentSessionsImportRpc,
-  WsAssetsCreateUrlRpc,
-  WsAssetsPersistChatAttachmentsRpc,
-  WsAttachmentsCreateUploadUrlRpc,
-  WsAttachmentsDeleteRpc,
-  WsMcpAppsCallToolRpc,
-  WsMcpAppsToolInfoRpc,
-  WsMcpAppsReadResourceRpc,
-  WsMcpAppsUpdateModelContextRpc,
-  WsProviderUploadFeedbackRpc,
-  WsProviderMcpSignInStartRpc,
-  WsProviderMcpSignInCompleteRpc,
-  WsMcpGatewayServersRpc,
-  WsMcpServerIconsRpc,
-  WsMcpGatewaySignInStartRpc,
-  WsMcpGatewaySignInCompleteRpc,
-  WsMcpGatewaySignOutRpc,
-  WsSubscribeVcsStatusRpc,
-  WsSubscribeVcsBranchRpc,
-  WsVcsRefreshBranchRpc,
-  WsSubscribeWorktreeSetupRpc,
-  WsWorktreeSetupCancelRpc,
-  WsVcsPullRpc,
-  WsVcsRefreshStatusRpc,
-  WsGitRunStackedActionRpc,
-  WsGitResolvePullRequestRpc,
-  WsGitPreparePullRequestThreadRpc,
-  WsVcsListRefsRpc,
-  WsVcsCreateWorktreeRpc,
-  WsVcsRemoveWorktreeRpc,
-  WsVcsCreateRefRpc,
-  WsVcsSwitchRefRpc,
-  WsVcsInitRpc,
-  WsReviewGetBranchCommitsRpc,
-  WsReviewGetDiffPreviewRpc,
-  WsReviewGetDiffFileContentsRpc,
-  WsTerminalOpenRpc,
-  WsTerminalAttachRpc,
-  WsTerminalObserveRpc,
-  WsTerminalWriteRpc,
-  WsTerminalResizeRpc,
-  WsTerminalClearRpc,
-  WsTerminalCloseRpc,
-  WsSubscribeTerminalMetadataRpc,
-  WsPreviewOpenRpc,
-  WsPreviewResizeRpc,
-  WsPreviewAdjustRpc,
-  WsPreviewCloseRpc,
-  WsPreviewListRpc,
-  WsPreviewClearProfileRpc,
-  WsPreviewReportProfilesRpc,
-  WsPreviewReportStatusRpc,
-  WsSubscribePreviewEventsRpc,
-  WsSubscribeHtmlPreviewThemeRpc,
-  WsPreviewStopLocalServerRpc,
-  WsSubscribeDiscoveredLocalServersRpc,
-  WsDeviceConfigureRpc,
-  WsDeviceListRpc,
-  WsDeviceTestHostRpc,
-  WsDeviceEasAccountRpc,
-  WsDeviceSimlockIdentityRpc,
-  WsDeviceOpenRpc,
-  WsDeviceCloseRpc,
-  WsDeviceShutdownRpc,
-  WsDeviceDetailRpc,
-  WsDeviceActionRpc,
-  WsSubscribeDeviceStateRpc,
-  WsSubscribeServerConfigRpc,
-  WsSubscribeServerLifecycleRpc,
-  WsSubscribeAuthAccessRpc,
-  WsSubscribeResourceTelemetryRpc,
-  WsOrchestrationV2DispatchCommandRpc,
-  WsOrchestrationV2GetWorkflowScriptRpc,
-  WsOrchestrationV2GetNativeChildWorkRpc,
-  WsOrchestrationV2StopWorkflowRpc,
-  WsOrchestrationV2ForceStopThreadRpc,
-  WsOrchestrationV2GetTurnItemRpc,
-  WsOrchestrationV2GetTurnDiffRpc,
-  WsOrchestrationV2GetFullThreadDiffRpc,
-  WsOrchestrationV2SearchThreadsRpc,
-  WsOrchestrationV2SearchThreadRpc,
-  WsOrchestrationV2SearchThreadStreamRpc,
-  WsOrchestrationV2GetArchivedShellSnapshotRpc,
-  WsOrchestrationV2GetThreadFamilyRpc,
-  WsOrchestrationV2GetThreadTitlesRpc,
-  WsOrchestrationV2GetThreadLinkMetadataRpc,
-  WsOrchestrationV2GetWorktreeThreadIdsRpc,
-  WsOrchestrationV2GetOlderSettledThreadsRpc,
-  WsOrchestrationV2GetThreadProjectionRpc,
-  WsOrchestrationV2LaunchThreadRpc,
-  WsOrchestrationV2SubscribeShellRpc,
-  WsOrchestrationV2SubscribeThreadRpc,
-  WsOrchestrationV2SubscribeCommandOutputRpc,
-  WsOrchestrationV2SubscribePromptSuggestionRpc,
-).middleware(RpcScopeAuthorization);
+// Name the RPC union so the published group declaration stays within compiler limits (TS7056).
+type WsRpc =
+  | typeof WsIssuesListRpc
+  | typeof WsIssuesDetailRpc
+  | typeof WsIssuesCommentsRpc
+  | typeof WsIssuesTemplatesRpc
+  | typeof WsIssuesCandidatesRpc
+  | typeof WsIssuesLinkedThreadsRpc
+  | typeof WsIssuesCreateRpc
+  | typeof WsIssuesCommentRpc
+  | typeof WsIssuesUpdateRpc
+  | typeof WsIssuesSetStateRpc
+  | typeof WsIssuesReactRpc
+  | typeof WsIssueTrackersListRpc
+  | typeof WsIssueTrackersConnectRpc
+  | typeof WsIssueTrackersBindProjectRpc
+  | typeof WsGuestShareCreateRpc
+  | typeof WsServerProbeRpc
+  | typeof WsServerGetConfigRpc
+  | typeof WsServerRefreshProvidersRpc
+  | typeof WsToolsListRpc
+  | typeof WsToolsAgentMcpServersRpc
+  | typeof WsServerUpdateProviderRpc
+  | typeof WsProviderConsumeResetCreditRpc
+  | typeof WsProviderAuthStartRpc
+  | typeof WsProviderAuthCompleteRpc
+  | typeof WsChatGptReconnectProfileRpc
+  | typeof WsChatGptImportProfileRpc
+  | typeof WsChatGptHandoffSubscribeRpc
+  | typeof WsProviderAuthRespondRpc
+  | typeof WsProviderAuthCancelRpc
+  | typeof WsProviderAuthRemoveMethodRpc
+  | typeof WsProviderAuthLogoutRpc
+  | typeof WsProviderAuthSubscribeRpc
+  | typeof WsProviderInstallStartRpc
+  | typeof WsProviderInstallCancelRpc
+  | typeof WsProviderInstallSubscribeRpc
+  | typeof WsProviderInstallRemoveRpc
+  | typeof WsServerUpdateServerRpc
+  | typeof WsServerGetNpmReleaseRpc
+  | typeof WsServerUpdateServerWithProgressRpc
+  | typeof WsServerCommitDesktopUpdateRpc
+  | typeof WsServerUpsertKeybindingRpc
+  | typeof WsServerRemoveKeybindingRpc
+  | typeof WsServerRunStorageCleanupRpc
+  | typeof WsServerGetStorageCleanupReportRpc
+  | typeof WsServerGetDatabaseStorageRpc
+  | typeof WsServerGetSettingsRpc
+  | typeof WsServerReclaimDatabaseSpaceRpc
+  | typeof WsServerUpdateSettingsRpc
+  | typeof WsPeerLinksListRpc
+  | typeof WsPeerLinksNamesRpc
+  | typeof WsThreadHandoffOptionsRpc
+  | typeof WsThreadHandoffStartRpc
+  | typeof WsThreadHandoffCancelRpc
+  | typeof WsThreadHandoffAdoptRpc
+  | typeof WsPeerLinksLinkRpc
+  | typeof WsPeerLinksUnlinkRpc
+  | typeof WsPeerLinksAnswerRequestRpc
+  | typeof WsPeerLinksSubscribeThreadRpc
+  | typeof WsPeerLinksThreadHistoryPageRpc
+  | typeof WsPeerLinksThreadItemRpc
+  | typeof WsPeerLinksPairClientRpc
+  | typeof WsPeerLinksPairLinkRpc
+  | typeof WsServerDiscoverSourceControlRpc
+  | typeof WsServerCheckSecretSourceRpc
+  | typeof WsServerSearchAcpRegistryRpc
+  | typeof WsServerPrepareAcpRegistryAgentRpc
+  | typeof WsServerUninstallAcpRegistryManagedBinaryRpc
+  | typeof WsServerAcceptAcpRegistryUrlAuthRpc
+  | typeof WsServerListAcpRegistrySessionsRpc
+  | typeof WsServerImportAcpRegistrySessionRpc
+  | typeof WsServerDeleteAcpRegistrySessionRpc
+  | typeof WsServerListAcpRegistryProvidersRpc
+  | typeof WsServerGetProviderRuntimeModeLimitsRpc
+  | typeof WsServerSetAcpRegistryProviderRpc
+  | typeof WsServerDisableAcpRegistryProviderRpc
+  | typeof WsServerLogoutAcpRegistryRpc
+  | typeof WsServerGetTraceDiagnosticsRpc
+  | typeof WsServerGetProcessDiagnosticsRpc
+  | typeof WsServerGetHostResourcesRpc
+  | typeof WsServerGetProcessResourceHistoryRpc
+  | typeof WsServerGetResourceTelemetryHistoryRpc
+  | typeof WsServerRetryResourceTelemetryRpc
+  | typeof WsServerCheckOtlpEndpointRpc
+  | typeof WsServerListTextGeneratorModelsRpc
+  | typeof WsServerPrepareTriageRpc
+  | typeof WsServerGetUsageSummaryRpc
+  | typeof WsServerRefreshUsageRatesRpc
+  | typeof WsServerSignalProcessRpc
+  | typeof WsWorkflowsSubscribeRpc
+  | typeof WsWorkflowsCountsRpc
+  | typeof WsWorkflowsGetRpc
+  | typeof WsWorkflowsAboutRpc
+  | typeof WsWorkflowsAnswerRpc
+  | typeof WsWorkflowsResumeRpc
+  | typeof WsWorkflowsCancelRpc
+  | typeof WsWorkflowsGetDefinitionRpc
+  | typeof WsWorkflowsSaveDefinitionRpc
+  | typeof WsWorkflowsDeleteDefinitionRpc
+  | typeof WsScheduledTasksSubscribeRpc
+  | typeof WsScheduledTasksUpsertRpc
+  | typeof WsScheduledTasksSetEnabledRpc
+  | typeof WsScheduledTasksDeleteRpc
+  | typeof WsScheduledTasksRunNowRpc
+  | typeof WsScheduledTasksRotateWebhookTokenRpc
+  | typeof WsSecretsAnswerRequestRpc
+  | typeof WsAgentFeedbackAnswerRequestRpc
+  | typeof WsScheduledTasksListWebhookDeliveriesRpc
+  | typeof WsScheduledTasksGetWebhookDeliveryRpc
+  | typeof WsServerReportClientActivityRpc
+  | typeof WsCloudGetRelayClientStatusRpc
+  | typeof WsCloudInstallRelayClientRpc
+  | typeof WsPullRequestsListRpc
+  | typeof WsPullRequestsListStatsRpc
+  | typeof WsPullRequestsFilterOptionsRpc
+  | typeof WsPullRequestsSummaryRpc
+  | typeof WsPullRequestsRoutingRpc
+  | typeof WsPullRequestsRoutingIdentityRpc
+  | typeof WsPullRequestsStackRpc
+  | typeof WsPullRequestsLinkedThreadsRpc
+  | typeof WsPullRequestsDetailRpc
+  | typeof WsPullRequestsPreviewRpc
+  | typeof WsPullRequestsChecksRpc
+  | typeof WsPullRequestsActivityRpc
+  | typeof WsPullRequestsReviewGuideRpc
+  | typeof WsPullRequestsGenerateReviewGuideRpc
+  | typeof WsPullRequestsThreadCommentsRpc
+  | typeof WsPullRequestsDiffFileContentsRpc
+  | typeof WsPullRequestsFilesViewedRpc
+  | typeof WsPullRequestsChangeBreakdownRpc
+  | typeof WsPullRequestsSetFilesViewedRpc
+  | typeof WsPullRequestsRunActionRpc
+  | typeof WsPullRequestsUpdateRpc
+  | typeof WsPullRequestsCommentRpc
+  | typeof WsPullRequestsUpdateCommentRpc
+  | typeof WsPullRequestsSubmitReviewRpc
+  | typeof WsPullRequestsReplyToThreadRpc
+  | typeof WsPullRequestsSetThreadResolutionRpc
+  | typeof WsPullRequestsSetReactionRpc
+  | typeof WsPullRequestsInvalidateRpc
+  | typeof WsPullRequestsReportStateRpc
+  | typeof WsPullRequestsSubscribeRefreshesRpc
+  | typeof WsPullRequestsSubscribeLinkedThreadRefreshesRpc
+  | typeof WsPullRequestsReviewerCandidatesRpc
+  | typeof WsPullRequestsRequestReviewersRpc
+  | typeof WsPullRequestsLabelCandidatesRpc
+  | typeof WsPullRequestsSetLabelsRpc
+  | typeof WsSourceControlLookupRepositoryRpc
+  | typeof WsSourceControlCloneRepositoryRpc
+  | typeof WsSourceControlPublishRepositoryRpc
+  | typeof WsSourceControlSignInStartRpc
+  | typeof WsSourceControlSignInWaitRpc
+  | typeof WsSourceControlSignInCancelRpc
+  | typeof WsSourceControlAppAccessRpc
+  | typeof WsSourceControlStarredRpc
+  | typeof WsSourceControlStarRpc
+  | typeof WsProjectCloneStartRpc
+  | typeof WsProjectCloneCancelRpc
+  | typeof WsProjectCloneRetryRpc
+  | typeof WsSubscribeProjectClonesRpc
+  | typeof WsProjectsListEntriesRpc
+  | typeof WsProjectsListIgnoredFilesRpc
+  | typeof WsProjectsReadFileRpc
+  | typeof WsProjectsSearchContentsRpc
+  | typeof WsProjectsSearchEntriesRpc
+  | typeof WsProjectsEnsureScratchRpc
+  | typeof WsProjectsCreateNewRpc
+  | typeof WsProjectsCreateFromThreadRpc
+  | typeof WsThreadsMoveWorkspaceRpc
+  | typeof WsProjectsWriteFileRpc
+  | typeof WsProjectsMutateRpc
+  | typeof WsShellOpenInEditorRpc
+  | typeof WsFilesystemBrowseRpc
+  | typeof WsWorkspaceListFoldersRpc
+  | typeof WsWorkspaceScanFoldersRpc
+  | typeof WsWorkspaceTaskFolderRpc
+  | typeof WsWorkspaceAddTaskFolderRepositoryRpc
+  | typeof WsWorkspaceLayoutCommandsRpc
+  | typeof WsWorkspaceApproveLayoutCommandsRpc
+  | typeof WsFilesystemGetMetadataRpc
+  | typeof WsAgentSessionsScanRpc
+  | typeof WsAgentSessionsImportRpc
+  | typeof WsAssetsCreateUrlRpc
+  | typeof WsAssetsPersistChatAttachmentsRpc
+  | typeof WsAttachmentsCreateUploadUrlRpc
+  | typeof WsAttachmentsDeleteRpc
+  | typeof WsMcpAppsCallToolRpc
+  | typeof WsMcpAppsToolInfoRpc
+  | typeof WsMcpAppsReadResourceRpc
+  | typeof WsMcpAppsUpdateModelContextRpc
+  | typeof WsProviderUploadFeedbackRpc
+  | typeof WsProviderMcpSignInStartRpc
+  | typeof WsProviderMcpSignInCompleteRpc
+  | typeof WsMcpGatewayServersRpc
+  | typeof WsMcpServerIconsRpc
+  | typeof WsMcpGatewaySignInStartRpc
+  | typeof WsMcpGatewaySignInCompleteRpc
+  | typeof WsMcpGatewaySignOutRpc
+  | typeof WsSubscribeVcsStatusRpc
+  | typeof WsSubscribeVcsBranchRpc
+  | typeof WsVcsRefreshBranchRpc
+  | typeof WsSubscribeWorktreeSetupRpc
+  | typeof WsWorktreeSetupCancelRpc
+  | typeof WsVcsPullRpc
+  | typeof WsVcsRefreshStatusRpc
+  | typeof WsGitRunStackedActionRpc
+  | typeof WsGitResolvePullRequestRpc
+  | typeof WsGitPreparePullRequestThreadRpc
+  | typeof WsVcsListRefsRpc
+  | typeof WsVcsCreateWorktreeRpc
+  | typeof WsVcsRemoveWorktreeRpc
+  | typeof WsVcsCreateRefRpc
+  | typeof WsVcsSwitchRefRpc
+  | typeof WsVcsInitRpc
+  | typeof WsReviewGetBranchCommitsRpc
+  | typeof WsReviewGetDiffPreviewRpc
+  | typeof WsReviewGetDiffFileContentsRpc
+  | typeof WsTerminalOpenRpc
+  | typeof WsTerminalAttachRpc
+  | typeof WsTerminalObserveRpc
+  | typeof WsTerminalWriteRpc
+  | typeof WsTerminalResizeRpc
+  | typeof WsTerminalClearRpc
+  | typeof WsTerminalCloseRpc
+  | typeof WsSubscribeTerminalMetadataRpc
+  | typeof WsPreviewOpenRpc
+  | typeof WsPreviewResizeRpc
+  | typeof WsPreviewAdjustRpc
+  | typeof WsPreviewCloseRpc
+  | typeof WsPreviewListRpc
+  | typeof WsPreviewClearProfileRpc
+  | typeof WsPreviewReportProfilesRpc
+  | typeof WsPreviewReportStatusRpc
+  | typeof WsSubscribePreviewEventsRpc
+  | typeof WsSubscribeHtmlPreviewThemeRpc
+  | typeof WsPreviewStopLocalServerRpc
+  | typeof WsSubscribeDiscoveredLocalServersRpc
+  | typeof WsDeviceConfigureRpc
+  | typeof WsDeviceListRpc
+  | typeof WsDeviceTestHostRpc
+  | typeof WsDeviceEasAccountRpc
+  | typeof WsDeviceSimlockIdentityRpc
+  | typeof WsDeviceOpenRpc
+  | typeof WsDeviceCloseRpc
+  | typeof WsDeviceShutdownRpc
+  | typeof WsDeviceDetailRpc
+  | typeof WsDeviceActionRpc
+  | typeof WsSubscribeDeviceStateRpc
+  | typeof WsSubscribeServerConfigRpc
+  | typeof WsSubscribeServerLifecycleRpc
+  | typeof WsSubscribeAuthAccessRpc
+  | typeof WsSubscribeResourceTelemetryRpc
+  | typeof WsOrchestrationV2DispatchCommandRpc
+  | typeof WsOrchestrationV2GetWorkflowScriptRpc
+  | typeof WsOrchestrationV2GetNativeChildWorkRpc
+  | typeof WsOrchestrationV2StopWorkflowRpc
+  | typeof WsOrchestrationV2ForceStopThreadRpc
+  | typeof WsOrchestrationV2GetTurnItemRpc
+  | typeof WsOrchestrationV2GetTurnDiffRpc
+  | typeof WsOrchestrationV2GetFullThreadDiffRpc
+  | typeof WsOrchestrationV2SearchThreadsRpc
+  | typeof WsOrchestrationV2SearchThreadRpc
+  | typeof WsOrchestrationV2SearchThreadStreamRpc
+  | typeof WsOrchestrationV2GetArchivedShellSnapshotRpc
+  | typeof WsOrchestrationV2GetThreadFamilyRpc
+  | typeof WsOrchestrationV2GetThreadTitlesRpc
+  | typeof WsOrchestrationV2GetThreadLinkMetadataRpc
+  | typeof WsOrchestrationV2GetWorktreeThreadIdsRpc
+  | typeof WsOrchestrationV2GetOlderSettledThreadsRpc
+  | typeof WsOrchestrationV2GetThreadProjectionRpc
+  | typeof WsOrchestrationV2LaunchThreadRpc
+  | typeof WsOrchestrationV2SubscribeShellRpc
+  | typeof WsOrchestrationV2SubscribeThreadRpc
+  | typeof WsOrchestrationV2SubscribeCommandOutputRpc
+  | typeof WsOrchestrationV2SubscribePromptSuggestionRpc;
+
+export const WsRpcGroup: RpcGroup.RpcGroup<Rpc.AddMiddleware<WsRpc, typeof RpcScopeAuthorization>> =
+  RpcGroup.make(
+    WsIssuesListRpc,
+    WsIssuesDetailRpc,
+    WsIssuesCommentsRpc,
+    WsIssuesTemplatesRpc,
+    WsIssuesCandidatesRpc,
+    WsIssuesLinkedThreadsRpc,
+    WsIssuesCreateRpc,
+    WsIssuesCommentRpc,
+    WsIssuesUpdateRpc,
+    WsIssuesSetStateRpc,
+    WsIssuesReactRpc,
+    WsIssueTrackersListRpc,
+    WsIssueTrackersConnectRpc,
+    WsIssueTrackersBindProjectRpc,
+    WsGuestShareCreateRpc,
+    WsServerProbeRpc,
+    WsServerGetConfigRpc,
+    WsServerRefreshProvidersRpc,
+    WsToolsListRpc,
+    WsToolsAgentMcpServersRpc,
+    WsServerUpdateProviderRpc,
+    WsProviderConsumeResetCreditRpc,
+    WsProviderAuthStartRpc,
+    WsProviderAuthCompleteRpc,
+    WsChatGptReconnectProfileRpc,
+    WsChatGptImportProfileRpc,
+    WsChatGptHandoffSubscribeRpc,
+    WsProviderAuthRespondRpc,
+    WsProviderAuthCancelRpc,
+    WsProviderAuthRemoveMethodRpc,
+    WsProviderAuthLogoutRpc,
+    WsProviderAuthSubscribeRpc,
+    WsProviderInstallStartRpc,
+    WsProviderInstallCancelRpc,
+    WsProviderInstallSubscribeRpc,
+    WsProviderInstallRemoveRpc,
+    WsServerUpdateServerRpc,
+    WsServerGetNpmReleaseRpc,
+    WsServerUpdateServerWithProgressRpc,
+    WsServerCommitDesktopUpdateRpc,
+    WsServerUpsertKeybindingRpc,
+    WsServerRemoveKeybindingRpc,
+    WsServerRunStorageCleanupRpc,
+    WsServerGetStorageCleanupReportRpc,
+    WsServerGetDatabaseStorageRpc,
+    WsServerGetSettingsRpc,
+    WsServerReclaimDatabaseSpaceRpc,
+    WsServerUpdateSettingsRpc,
+    WsPeerLinksListRpc,
+    WsPeerLinksNamesRpc,
+    WsThreadHandoffOptionsRpc,
+    WsThreadHandoffStartRpc,
+    WsThreadHandoffCancelRpc,
+    WsThreadHandoffAdoptRpc,
+    WsPeerLinksLinkRpc,
+    WsPeerLinksUnlinkRpc,
+    WsPeerLinksAnswerRequestRpc,
+    WsPeerLinksSubscribeThreadRpc,
+    WsPeerLinksThreadHistoryPageRpc,
+    WsPeerLinksThreadItemRpc,
+    WsPeerLinksPairClientRpc,
+    WsPeerLinksPairLinkRpc,
+    WsServerDiscoverSourceControlRpc,
+    WsServerCheckSecretSourceRpc,
+    WsServerSearchAcpRegistryRpc,
+    WsServerPrepareAcpRegistryAgentRpc,
+    WsServerUninstallAcpRegistryManagedBinaryRpc,
+    WsServerAcceptAcpRegistryUrlAuthRpc,
+    WsServerListAcpRegistrySessionsRpc,
+    WsServerImportAcpRegistrySessionRpc,
+    WsServerDeleteAcpRegistrySessionRpc,
+    WsServerListAcpRegistryProvidersRpc,
+    WsServerGetProviderRuntimeModeLimitsRpc,
+    WsServerSetAcpRegistryProviderRpc,
+    WsServerDisableAcpRegistryProviderRpc,
+    WsServerLogoutAcpRegistryRpc,
+    WsServerGetTraceDiagnosticsRpc,
+    WsServerGetProcessDiagnosticsRpc,
+    WsServerGetHostResourcesRpc,
+    WsServerGetProcessResourceHistoryRpc,
+    WsServerGetResourceTelemetryHistoryRpc,
+    WsServerRetryResourceTelemetryRpc,
+    WsServerCheckOtlpEndpointRpc,
+    WsServerListTextGeneratorModelsRpc,
+    WsServerPrepareTriageRpc,
+    WsServerGetUsageSummaryRpc,
+    WsServerRefreshUsageRatesRpc,
+    WsServerSignalProcessRpc,
+    WsWorkflowsSubscribeRpc,
+    WsWorkflowsCountsRpc,
+    WsWorkflowsGetRpc,
+    WsWorkflowsAboutRpc,
+    WsWorkflowsAnswerRpc,
+    WsWorkflowsResumeRpc,
+    WsWorkflowsCancelRpc,
+    WsWorkflowsGetDefinitionRpc,
+    WsWorkflowsSaveDefinitionRpc,
+    WsWorkflowsDeleteDefinitionRpc,
+    WsScheduledTasksSubscribeRpc,
+    WsScheduledTasksUpsertRpc,
+    WsScheduledTasksSetEnabledRpc,
+    WsScheduledTasksDeleteRpc,
+    WsScheduledTasksRunNowRpc,
+    WsScheduledTasksRotateWebhookTokenRpc,
+    WsSecretsAnswerRequestRpc,
+    WsAgentFeedbackAnswerRequestRpc,
+    WsScheduledTasksListWebhookDeliveriesRpc,
+    WsScheduledTasksGetWebhookDeliveryRpc,
+    WsServerReportClientActivityRpc,
+    WsCloudGetRelayClientStatusRpc,
+    WsCloudInstallRelayClientRpc,
+    WsPullRequestsListRpc,
+    WsPullRequestsListStatsRpc,
+    WsPullRequestsFilterOptionsRpc,
+    WsPullRequestsSummaryRpc,
+    WsPullRequestsRoutingRpc,
+    WsPullRequestsRoutingIdentityRpc,
+    WsPullRequestsStackRpc,
+    WsPullRequestsLinkedThreadsRpc,
+    WsPullRequestsDetailRpc,
+    WsPullRequestsPreviewRpc,
+    WsPullRequestsChecksRpc,
+    WsPullRequestsActivityRpc,
+    WsPullRequestsReviewGuideRpc,
+    WsPullRequestsGenerateReviewGuideRpc,
+    WsPullRequestsThreadCommentsRpc,
+    WsPullRequestsDiffFileContentsRpc,
+    WsPullRequestsFilesViewedRpc,
+    WsPullRequestsChangeBreakdownRpc,
+    WsPullRequestsSetFilesViewedRpc,
+    WsPullRequestsRunActionRpc,
+    WsPullRequestsUpdateRpc,
+    WsPullRequestsCommentRpc,
+    WsPullRequestsUpdateCommentRpc,
+    WsPullRequestsSubmitReviewRpc,
+    WsPullRequestsReplyToThreadRpc,
+    WsPullRequestsSetThreadResolutionRpc,
+    WsPullRequestsSetReactionRpc,
+    WsPullRequestsInvalidateRpc,
+    WsPullRequestsReportStateRpc,
+    WsPullRequestsSubscribeRefreshesRpc,
+    WsPullRequestsSubscribeLinkedThreadRefreshesRpc,
+    WsPullRequestsReviewerCandidatesRpc,
+    WsPullRequestsRequestReviewersRpc,
+    WsPullRequestsLabelCandidatesRpc,
+    WsPullRequestsSetLabelsRpc,
+    WsSourceControlLookupRepositoryRpc,
+    WsSourceControlCloneRepositoryRpc,
+    WsSourceControlPublishRepositoryRpc,
+    WsSourceControlSignInStartRpc,
+    WsSourceControlSignInWaitRpc,
+    WsSourceControlSignInCancelRpc,
+    WsSourceControlAppAccessRpc,
+    WsSourceControlStarredRpc,
+    WsSourceControlStarRpc,
+    WsProjectCloneStartRpc,
+    WsProjectCloneCancelRpc,
+    WsProjectCloneRetryRpc,
+    WsSubscribeProjectClonesRpc,
+    WsProjectsListEntriesRpc,
+    WsProjectsListIgnoredFilesRpc,
+    WsProjectsReadFileRpc,
+    WsProjectsSearchContentsRpc,
+    WsProjectsSearchEntriesRpc,
+    WsProjectsEnsureScratchRpc,
+    WsProjectsCreateNewRpc,
+    WsProjectsCreateFromThreadRpc,
+    WsThreadsMoveWorkspaceRpc,
+    WsProjectsWriteFileRpc,
+    WsProjectsMutateRpc,
+    WsShellOpenInEditorRpc,
+    WsFilesystemBrowseRpc,
+    WsWorkspaceListFoldersRpc,
+    WsWorkspaceScanFoldersRpc,
+    WsWorkspaceTaskFolderRpc,
+    WsWorkspaceAddTaskFolderRepositoryRpc,
+    WsWorkspaceLayoutCommandsRpc,
+    WsWorkspaceApproveLayoutCommandsRpc,
+    WsFilesystemGetMetadataRpc,
+    WsAgentSessionsScanRpc,
+    WsAgentSessionsImportRpc,
+    WsAssetsCreateUrlRpc,
+    WsAssetsPersistChatAttachmentsRpc,
+    WsAttachmentsCreateUploadUrlRpc,
+    WsAttachmentsDeleteRpc,
+    WsMcpAppsCallToolRpc,
+    WsMcpAppsToolInfoRpc,
+    WsMcpAppsReadResourceRpc,
+    WsMcpAppsUpdateModelContextRpc,
+    WsProviderUploadFeedbackRpc,
+    WsProviderMcpSignInStartRpc,
+    WsProviderMcpSignInCompleteRpc,
+    WsMcpGatewayServersRpc,
+    WsMcpServerIconsRpc,
+    WsMcpGatewaySignInStartRpc,
+    WsMcpGatewaySignInCompleteRpc,
+    WsMcpGatewaySignOutRpc,
+    WsSubscribeVcsStatusRpc,
+    WsSubscribeVcsBranchRpc,
+    WsVcsRefreshBranchRpc,
+    WsSubscribeWorktreeSetupRpc,
+    WsWorktreeSetupCancelRpc,
+    WsVcsPullRpc,
+    WsVcsRefreshStatusRpc,
+    WsGitRunStackedActionRpc,
+    WsGitResolvePullRequestRpc,
+    WsGitPreparePullRequestThreadRpc,
+    WsVcsListRefsRpc,
+    WsVcsCreateWorktreeRpc,
+    WsVcsRemoveWorktreeRpc,
+    WsVcsCreateRefRpc,
+    WsVcsSwitchRefRpc,
+    WsVcsInitRpc,
+    WsReviewGetBranchCommitsRpc,
+    WsReviewGetDiffPreviewRpc,
+    WsReviewGetDiffFileContentsRpc,
+    WsTerminalOpenRpc,
+    WsTerminalAttachRpc,
+    WsTerminalObserveRpc,
+    WsTerminalWriteRpc,
+    WsTerminalResizeRpc,
+    WsTerminalClearRpc,
+    WsTerminalCloseRpc,
+    WsSubscribeTerminalMetadataRpc,
+    WsPreviewOpenRpc,
+    WsPreviewResizeRpc,
+    WsPreviewAdjustRpc,
+    WsPreviewCloseRpc,
+    WsPreviewListRpc,
+    WsPreviewClearProfileRpc,
+    WsPreviewReportProfilesRpc,
+    WsPreviewReportStatusRpc,
+    WsSubscribePreviewEventsRpc,
+    WsSubscribeHtmlPreviewThemeRpc,
+    WsPreviewStopLocalServerRpc,
+    WsSubscribeDiscoveredLocalServersRpc,
+    WsDeviceConfigureRpc,
+    WsDeviceListRpc,
+    WsDeviceTestHostRpc,
+    WsDeviceEasAccountRpc,
+    WsDeviceSimlockIdentityRpc,
+    WsDeviceOpenRpc,
+    WsDeviceCloseRpc,
+    WsDeviceShutdownRpc,
+    WsDeviceDetailRpc,
+    WsDeviceActionRpc,
+    WsSubscribeDeviceStateRpc,
+    WsSubscribeServerConfigRpc,
+    WsSubscribeServerLifecycleRpc,
+    WsSubscribeAuthAccessRpc,
+    WsSubscribeResourceTelemetryRpc,
+    WsOrchestrationV2DispatchCommandRpc,
+    WsOrchestrationV2GetWorkflowScriptRpc,
+    WsOrchestrationV2GetNativeChildWorkRpc,
+    WsOrchestrationV2StopWorkflowRpc,
+    WsOrchestrationV2ForceStopThreadRpc,
+    WsOrchestrationV2GetTurnItemRpc,
+    WsOrchestrationV2GetTurnDiffRpc,
+    WsOrchestrationV2GetFullThreadDiffRpc,
+    WsOrchestrationV2SearchThreadsRpc,
+    WsOrchestrationV2SearchThreadRpc,
+    WsOrchestrationV2SearchThreadStreamRpc,
+    WsOrchestrationV2GetArchivedShellSnapshotRpc,
+    WsOrchestrationV2GetThreadFamilyRpc,
+    WsOrchestrationV2GetThreadTitlesRpc,
+    WsOrchestrationV2GetThreadLinkMetadataRpc,
+    WsOrchestrationV2GetWorktreeThreadIdsRpc,
+    WsOrchestrationV2GetOlderSettledThreadsRpc,
+    WsOrchestrationV2GetThreadProjectionRpc,
+    WsOrchestrationV2LaunchThreadRpc,
+    WsOrchestrationV2SubscribeShellRpc,
+    WsOrchestrationV2SubscribeThreadRpc,
+    WsOrchestrationV2SubscribeCommandOutputRpc,
+    WsOrchestrationV2SubscribePromptSuggestionRpc,
+  ).middleware(RpcScopeAuthorization);

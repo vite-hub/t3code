@@ -1,5 +1,5 @@
 import { OrchestrationMessageContext } from "./composerContext.ts";
-import { withRecordIdTable } from "./orchestrationV2IdTable.ts";
+import { type RecordIdTableCodec, withRecordIdTable } from "./orchestrationV2IdTable.ts";
 import { withCompactShellWire } from "./orchestrationV2ShellWire.ts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -5027,30 +5027,48 @@ const OrchestrationV2ThreadTextDelta = Schema.Union([
 ]);
 export type OrchestrationV2ThreadTextDelta = typeof OrchestrationV2ThreadTextDelta.Type;
 
-export const OrchestrationV2ThreadStreamItem = withRecordIdTable(
-  Schema.Union([
-    Schema.Struct({
-      kind: Schema.Literal("synchronized"),
-    }),
-    Schema.Struct({
-      kind: Schema.Literal("snapshot"),
-      snapshotSequence: NonNegativeInt,
-      projection: OrchestrationV2ThreadProjection,
-      historyCursor: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
-      hasMoreHistory: Schema.optionalKey(Schema.Boolean),
-      latestLocalTurnOrdinal: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
-      turnItemsOmitLocalVisible: Schema.optionalKey(Schema.Literal(true)),
-      idTable: IdTableMarker,
-    }),
-    Schema.Struct({
-      kind: Schema.Literal("event"),
-      sequence: NonNegativeInt,
-      event: OrchestrationV2DomainEvent,
-    }),
-    ...OrchestrationV2ThreadTextDelta.members,
-    OrchestrationV2UnknownThreadStreamEvent,
-  ]),
-  (item) => (item.kind === "snapshot" ? "projection" : undefined),
+// Named members keep the published declaration within compiler limits (TS7056).
+const OrchestrationV2ThreadStreamSynchronized = Schema.Struct({
+  kind: Schema.Literal("synchronized"),
+});
+
+const OrchestrationV2ThreadStreamSnapshot = Schema.Struct({
+  kind: Schema.Literal("snapshot"),
+  snapshotSequence: NonNegativeInt,
+  projection: OrchestrationV2ThreadProjection,
+  historyCursor: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
+  hasMoreHistory: Schema.optionalKey(Schema.Boolean),
+  latestLocalTurnOrdinal: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
+  turnItemsOmitLocalVisible: Schema.optionalKey(Schema.Literal(true)),
+  idTable: IdTableMarker,
+});
+
+const OrchestrationV2ThreadStreamEvent = Schema.Struct({
+  kind: Schema.Literal("event"),
+  sequence: NonNegativeInt,
+  event: OrchestrationV2DomainEvent,
+});
+
+const OrchestrationV2ThreadStreamItemUnion: Schema.Union<
+  readonly [
+    typeof OrchestrationV2ThreadStreamSynchronized,
+    typeof OrchestrationV2ThreadStreamSnapshot,
+    typeof OrchestrationV2ThreadStreamEvent,
+    ...typeof OrchestrationV2ThreadTextDelta.members,
+    typeof OrchestrationV2UnknownThreadStreamEvent,
+  ]
+> = Schema.Union([
+  OrchestrationV2ThreadStreamSynchronized,
+  OrchestrationV2ThreadStreamSnapshot,
+  OrchestrationV2ThreadStreamEvent,
+  ...OrchestrationV2ThreadTextDelta.members,
+  OrchestrationV2UnknownThreadStreamEvent,
+]);
+
+export const OrchestrationV2ThreadStreamItem: RecordIdTableCodec<
+  typeof OrchestrationV2ThreadStreamItemUnion
+> = withRecordIdTable(OrchestrationV2ThreadStreamItemUnion, (item) =>
+  item.kind === "snapshot" ? "projection" : undefined,
 );
 export type OrchestrationV2ThreadStreamItem = typeof OrchestrationV2ThreadStreamItem.Type;
 
@@ -5367,7 +5385,97 @@ export class OrchestrationV2SearchThreadError extends Schema.TaggedError<Orchest
   }
 }
 
-export const OrchestrationV2RpcSchemas = {
+const OrchestrationV2ThreadLinkMetadataRecord = Schema.Record(
+  ThreadId,
+  OrchestrationV2ThreadLinkMetadata,
+);
+
+export const OrchestrationV2RpcSchemas: {
+  readonly searchThread: {
+    readonly input: typeof OrchestrationV2SearchThreadInput;
+    readonly output: typeof OrchestrationV2SearchThreadResult;
+  };
+  readonly dispatchCommand: {
+    readonly input: typeof OrchestrationV2Command;
+    readonly output: typeof OrchestrationV2DispatchCommandResult;
+  };
+  readonly getTurnDiff: {
+    readonly input: typeof OrchestrationGetTurnDiffInput;
+    readonly output: typeof OrchestrationGetTurnDiffResult;
+  };
+  readonly getFullThreadDiff: {
+    readonly input: typeof OrchestrationGetFullThreadDiffInput;
+    readonly output: typeof OrchestrationGetFullThreadDiffResult;
+  };
+  readonly getArchivedShellSnapshot: {
+    readonly input: typeof OrchestrationV2GetArchivedShellSnapshotInput;
+    readonly output: typeof OrchestrationV2ArchivedShellSnapshot;
+  };
+  readonly getThreadFamily: {
+    readonly input: typeof OrchestrationV2GetThreadFamilyInput;
+    readonly output: typeof OrchestrationV2ThreadFamily;
+  };
+  readonly getThreadTitles: {
+    readonly input: typeof OrchestrationV2GetThreadTitlesInput;
+    readonly output: typeof OrchestrationV2ThreadTitles;
+  };
+  readonly getThreadLinkMetadata: {
+    readonly input: typeof OrchestrationV2GetThreadTitlesInput;
+    readonly output: typeof OrchestrationV2ThreadLinkMetadataRecord;
+  };
+  readonly getWorktreeThreadIds: {
+    readonly input: typeof OrchestrationV2GetWorktreeThreadIdsInput;
+    readonly output: typeof OrchestrationV2WorktreeThreadIds;
+  };
+  readonly getOlderSettledThreads: {
+    readonly input: typeof OrchestrationV2GetOlderSettledThreadsInput;
+    readonly output: typeof OrchestrationV2OlderSettledThreadsPage;
+  };
+  readonly getThreadProjection: {
+    readonly input: typeof OrchestrationV2GetThreadProjectionInput;
+    readonly output: typeof OrchestrationV2ThreadProjection;
+  };
+  readonly stopWorkflow: {
+    readonly input: typeof OrchestrationV2StopWorkflowInput;
+    readonly output: typeof Schema.Void;
+  };
+  readonly forceStopThread: {
+    readonly input: typeof OrchestrationV2ForceStopThreadInput;
+    readonly output: typeof OrchestrationV2ForceStopThreadResult;
+  };
+  readonly getWorkflowScript: {
+    readonly input: typeof OrchestrationV2GetWorkflowScriptInput;
+    readonly output: typeof OrchestrationV2GetWorkflowScriptResult;
+  };
+  readonly getNativeChildWork: {
+    readonly input: typeof OrchestrationV2GetNativeChildWorkInput;
+    readonly output: typeof OrchestrationV2GetNativeChildWorkResult;
+  };
+  readonly getTurnItem: {
+    readonly input: typeof OrchestrationV2GetTurnItemInput;
+    readonly output: typeof OrchestrationV2GetTurnItemResult;
+  };
+  readonly launchThread: {
+    readonly input: typeof OrchestrationV2ThreadLaunchInput;
+    readonly output: typeof OrchestrationV2ThreadLaunchResult;
+  };
+  readonly subscribeShell: {
+    readonly input: typeof OrchestrationV2SubscribeShellInput;
+    readonly output: typeof OrchestrationV2ShellStreamItem;
+  };
+  readonly subscribeThread: {
+    readonly input: typeof OrchestrationV2SubscribeThreadInput;
+    readonly output: typeof OrchestrationV2ThreadStreamItem;
+  };
+  readonly subscribeCommandOutput: {
+    readonly input: typeof OrchestrationV2SubscribeCommandOutputInput;
+    readonly output: typeof OrchestrationV2CommandOutputFrame;
+  };
+  readonly subscribePromptSuggestion: {
+    readonly input: typeof OrchestrationV2SubscribePromptSuggestionInput;
+    readonly output: typeof OrchestrationV2PromptSuggestion;
+  };
+} = {
   searchThread: {
     input: OrchestrationV2SearchThreadInput,
     output: OrchestrationV2SearchThreadResult,
@@ -5398,7 +5506,7 @@ export const OrchestrationV2RpcSchemas = {
   },
   getThreadLinkMetadata: {
     input: OrchestrationV2GetThreadTitlesInput,
-    output: Schema.Record(ThreadId, OrchestrationV2ThreadLinkMetadata),
+    output: OrchestrationV2ThreadLinkMetadataRecord,
   },
   getWorktreeThreadIds: {
     input: OrchestrationV2GetWorktreeThreadIdsInput,
@@ -5452,7 +5560,7 @@ export const OrchestrationV2RpcSchemas = {
     input: OrchestrationV2SubscribePromptSuggestionInput,
     output: OrchestrationV2PromptSuggestion,
   },
-} as const;
+};
 
 export const ProviderReplayEntry = Schema.Union([
   Schema.Struct({
